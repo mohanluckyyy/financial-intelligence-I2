@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // -------------------------------------------------------------------------
+    // HELPERS
+    // -------------------------------------------------------------------------
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Data Validation Helpers
+    function isValidCompany(data) {
+      return data.keys().hasAll(['name', 'symbol', 'sector'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.symbol is string && data.symbol.size() > 0 && data.symbol.size() <= 20
+        && data.symbol.matches('^[A-Z0-9.\\-]+$')
+        && data.sector is string && data.sector.size() > 0 && data.sector.size() <= 100;
+    }
+
+    function isValidFinancialRecord(data) {
+      return data.keys().hasAll(['year', 'revenue', 'netProfit', 'assets', 'equity'])
+        && data.year is int && data.year >= 2000 && data.year <= 2100
+        && data.revenue is number
+        && data.netProfit is number
+        && data.assets is number
+        && data.equity is number;
+    }
+
+    function isValidAnalysisReport(data) {
+      return data.keys().hasAll(['healthScore', 'riskLevel'])
+        && data.healthScore is number && data.healthScore >= 0 && data.healthScore <= 100
+        && data.riskLevel in ['Low', 'Moderate', 'High'];
+    }
+
+    // -------------------------------------------------------------------------
+    // ROUTES
+    // -------------------------------------------------------------------------
+
+    // Default Deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Admins Collection (Seeding)
+    match /admins/{userId} {
+      allow read: if isSignedIn();
+      allow write: if false; // Only manageable via console
+    }
+
+    // Companies Collection
+    match /companies/{companyId} {
+      allow get: if isSignedIn() && isValidId(companyId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() && isValidId(companyId) && isValidCompany(incoming());
+      allow update: if isAdmin() && isValidId(companyId) && isValidCompany(incoming());
+      allow delete: if isAdmin();
+
+      // Subcollections for Financials
+      match /financials/{year} {
+        allow get: if isSignedIn() && isValidId(year);
+        allow list: if isSignedIn();
+        allow create: if isAdmin() && isValidId(year) && isValidFinancialRecord(incoming());
+        allow update: if isAdmin() && isValidId(year) && isValidFinancialRecord(incoming());
+        allow delete: if isAdmin();
+      }
+
+      // Subcollections for Analysis
+      match /analysis/{docId} {
+        allow get: if isSignedIn() && isValidId(docId);
+        allow list: if isSignedIn();
+        allow create: if isAdmin() && isValidId(docId) && isValidAnalysisReport(incoming());
+        allow update: if isAdmin() && isValidId(docId) && isValidAnalysisReport(incoming());
+        allow delete: if isAdmin();
+      }
+    }
+
+    // User Profiles
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      // Bookmarks
+      match /bookmarks/{symbol} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+  }
+}

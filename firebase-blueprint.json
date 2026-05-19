@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "Company": {
+      "title": "Company",
+      "description": "Public limited company in Nifty 100",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "symbol": { "type": "string" },
+        "sector": { "type": "string" },
+        "description": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "symbol", "sector"]
+    },
+    "FinancialRecord": {
+      "title": "Financial Record",
+      "description": "Yearly financial data for a company",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer" },
+        "revenue": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "assets": { "type": "number" },
+        "equity": { "type": "number" },
+        "liabilities": { "type": "number" },
+        "cashFlow": { "type": "number" },
+        "debt": { "type": "number" }
+      },
+      "required": ["year", "revenue", "netProfit", "assets", "equity"]
+    },
+    "AnalysisReport": {
+      "title": "Analysis Report",
+      "description": "ML-driven health analysis of a company",
+      "type": "object",
+      "properties": {
+        "healthScore": { "type": "number" },
+        "riskLevel": { "type": "string" },
+        "pros": { "type": "array" },
+        "cons": { "type": "array" },
+        "metrics": { "type": "object" }
+      },
+      "required": ["healthScore", "riskLevel"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/companies/{companyId}": {
+      "schema": "Company",
+      "description": "Base company documents"
+    },
+    "/companies/{companyId}/financials/{year}": {
+      "schema": "FinancialRecord",
+      "description": "Yearly historical financials"
+    },
+    "/companies/{companyId}/analysis/latest": {
+      "schema": "AnalysisReport",
+      "description": "Latest ML analysis report"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile"
+    },
+    "/users/{userId}/bookmarks/{symbol}": {
+      "schema": { "type": "object", "properties": { "addedAt": { "type": "string", "format": "date-time" } } },
+      "description": "User company bookmarks"
+    }
+  }
+}
